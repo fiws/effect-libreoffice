@@ -1,0 +1,37 @@
+# Glob patterns excluded from soffice.data when repacking for headless WASM.
+# Headless document conversion never opens GtkBuilder dialogs, icon themes,
+# or splash screens, and only needs a core metric-compatible font family set.
+
+# Headless-unused UI dialogs, icon themes, and splash assets
+*.ui
+*/share/config/images_*.zip
+*/program/intro*.png
+*/program/shell/*.svg
+
+# Redundant bundled fonts.
+# Kept:
+#   - Liberation Sans / Serif / Mono / Sans Narrow (Arial, Times New Roman, Courier New)
+#   - Carlito (Calibri) & Caladea (Cambria)
+#   - DejaVu Sans (broad Unicode coverage: Greek, Cyrillic, Arabic, Hebrew, symbols)
+#   - OpenSymbol (bullets, math)
+*/share/fonts/truetype/LinLibertine_*
+*/share/fonts/truetype/LinBiolinum_*
+*/share/fonts/truetype/DejaVuMathTeXGyre.ttf
+*/share/fonts/truetype/DejaVuSans-ExtraLight.ttf
+*/share/fonts/truetype/DejaVuSans-Oblique.ttf
+*/share/fonts/truetype/DejaVuSans-BoldOblique.ttf
+*/share/fonts/truetype/DejaVuSansCondensed*
+*/share/fonts/truetype/DejaVuSansMono*
+*/share/fonts/truetype/DejaVuSerif*
+*/share/fonts/truetype/Liberation*-Italic.ttf
+*/share/fonts/truetype/Liberation*-BoldItalic.ttf
+*/share/fonts/truetype/Noto*
+*/share/fonts/truetype/Alef-*
+*/share/fonts/truetype/Amiri*
+*/share/fonts/truetype/*CLM-*
+*/share/fonts/truetype/DavidLibre-*
+*/share/fonts/truetype/FrankRuhlHofshi-*
+*/share/fonts/truetype/MiriamLibre-*
+*/share/fonts/truetype/Rubik-*
+*/share/fonts/truetype/ReemKufi.ttf
+*/share/fonts/truetype/Scheherazade-*

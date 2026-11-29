@@ -1,0 +1,64 @@
+# Minimal Headless LibreOffice 26.8.3 WebAssembly Configuration
+# Targets Writer, Calc, Impress/Draw with PDF/PNG/JPG/SVG export.
+# Drops GUI toolkits, Embind, PDFium/Poppler, WriterPerfect, Java, Curl, NSS,
+# and scripting for the smallest binary and fastest compilation.
+
+--host=wasm32-local-emscripten
+--disable-gui
+--with-wasm-module=writer calc impress
+--with-package-format=emscripten
+--disable-emscripten-proxy-to-pthread
+
+# Strip non-conversion subsystems
+--enable-wasm-strip
+--enable-optimized
+--disable-debug
+--disable-crashdump
+--disable-online-update
+--disable-extension-integration
+--disable-report-builder
+--disable-scripting
+--disable-librelogo
+--disable-odk
+--disable-cve-tests
+
+# Disable networking, crypto, databases, and unused import filter suites
+--disable-curl
+--without-webdav
+--disable-nss
+--disable-database-connectivity
+--disable-mariadb-sdbc
+--disable-postgresql-sdbc
+--disable-firebird-sdbc
+--disable-ldap
+--without-krb5
+--without-gssapi
+--disable-writerperfect
+
+# Disable PDF import engines (PDF export uses built-in VCL PDFWriter)
+--disable-pdfimport
+--disable-pdfium
+--disable-poppler
+
+# Disable desktop toolkits & unused graphics backends
+--disable-cairo-canvas
+--disable-kf5
+--disable-kf6
+--disable-gtk3
+--disable-gtk4
+--disable-qt5
+--disable-qt6
+--disable-gstreamer-1-0
+--disable-sdremote
+--disable-sdremote-bluetooth
+--disable-dbus
+--disable-cups
+--disable-randr
+
+# Minimize runtime assets & locales
+--without-java
+--without-doxygen
+--without-help
+--without-helppack-integration
+--without-myspell-dicts
+--with-lang=en-US

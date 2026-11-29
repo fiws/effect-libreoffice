@@ -1,0 +1,264 @@
+diff --git a/desktop/source/lib/init.cxx b/desktop/source/lib/init.cxx
+index 2d8c7a3e1..f3a81e9c4 100644
+--- a/desktop/source/lib/init.cxx
++++ b/desktop/source/lib/init.cxx
+@@ -146,7 +146,7 @@
+ #include <com/sun/star/view/XSelectionSupplier.hpp>
+ 
+ #include <editeng/flstitem.hxx>
+-#ifdef IOS
++#if defined(IOS) || defined(__EMSCRIPTEN__)
+ #include <sfx2/app.hxx>
+ #endif
+ #include <sfx2/objsh.hxx>
+@@ -8091,7 +8091,11 @@ static int lo_initialize(LibreOfficeKit* pThis, const char* pAppPath, const char
+ 
+     // Did we do a pre-initialize
+     static bool bPreInited = false;
++#ifdef __EMSCRIPTEN__
++    static bool bUnipoll = true;
++#else
+     static bool bUnipoll = false;
++#endif
+ 
+     { // cf. string lifetime for preinit
+         std::vector<OUString> aOpts;
+@@ -8403,7 +8407,10 @@ static int lo_initialize(LibreOfficeKit* pThis, const char* pAppPath, const char
+                 SAL_INFO("lok", "RequestHandler ready -- continuing");
+             }
+             else
++            {
+                 InitVCL();
++                SfxApplication::GetOrCreate();
++            }
+         }
+ 
+         if (eStage != SECOND_INIT)
+@@ -8529,8 +8536,11 @@ static void lo_destroy(LibreOfficeKit* pThis)
+ 
+     aGuard.clear();
+ 
+-    osl_joinWithThread(pLib->maThread);
+-    osl_destroyThread(pLib->maThread);
++    if (pLib->maThread)
++    {
++        osl_joinWithThread(pLib->maThread);
++        osl_destroyThread(pLib->maThread);
++    }
+ 
+     delete pLib;
+     bInitialized = false;
+@@ -8539,4 +8549,182 @@ static void lo_destroy(LibreOfficeKit* pThis)
+ 
+ } // extern "C"
+ 
++#ifdef __EMSCRIPTEN__
++extern "C"
++{
++
++SAL_JNI_EXPORT LibreOfficeKit* lok_init(const char* pInstallPath)
++{
++    return libreofficekit_hook(pInstallPath);
++}
++
++SAL_JNI_EXPORT void lok_destroy(LibreOfficeKit* pKit)
++{
++    if (pKit && pKit->pClass && pKit->pClass->destroy)
++        pKit->pClass->destroy(pKit);
++}
++
++SAL_JNI_EXPORT char* lok_getError(LibreOfficeKit* pKit)
++{
++    if (!pKit || !pKit->pClass || !pKit->pClass->getError)
++        return nullptr;
++    return pKit->pClass->getError(pKit);
++}
++
++SAL_JNI_EXPORT void lok_freeError(LibreOfficeKit* pKit, char* pError)
++{
++    if (!pError)
++        return;
++    if (pKit && pKit->pClass && pKit->pClass->freeError)
++        pKit->pClass->freeError(pError);
++    else
++        free(pError);
++}
++
++SAL_JNI_EXPORT char* lok_getVersionInfo(LibreOfficeKit* pKit)
++{
++    if (!pKit || !pKit->pClass || !pKit->pClass->getVersionInfo)
++        return nullptr;
++    return pKit->pClass->getVersionInfo(pKit);
++}
++
++SAL_JNI_EXPORT void lok_setDocumentPassword(LibreOfficeKit* pKit, const char* pUrl, const char* pPassword)
++{
++    if (pKit && pKit->pClass && pKit->pClass->setDocumentPassword)
++        pKit->pClass->setDocumentPassword(pKit, pUrl, pPassword);
++}
++
++SAL_JNI_EXPORT LibreOfficeKitDocument* lok_documentLoad(LibreOfficeKit* pKit, const char* pUrl)
++{
++    if (!pKit || !pKit->pClass || !pKit->pClass->documentLoad)
++        return nullptr;
++    return pKit->pClass->documentLoad(pKit, pUrl);
++}
++
++SAL_JNI_EXPORT LibreOfficeKitDocument* lok_documentLoadWithOptions(
++    LibreOfficeKit* pKit, const char* pUrl, const char* pOptions)
++{
++    if (!pKit || !pKit->pClass || !pKit->pClass->documentLoadWithOptions)
++        return nullptr;
++    return pKit->pClass->documentLoadWithOptions(pKit, pUrl, pOptions);
++}
++
++SAL_JNI_EXPORT void lok_documentDestroy(LibreOfficeKitDocument* pDoc)
++{
++    if (pDoc && pDoc->pClass && pDoc->pClass->destroy)
++        pDoc->pClass->destroy(pDoc);
++}
++
++SAL_JNI_EXPORT int lok_documentSaveAs(
++    LibreOfficeKitDocument* pDoc, const char* pUrl, const char* pFormat, const char* pFilterOptions)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->saveAs)
++        return 0;
++    return pDoc->pClass->saveAs(pDoc, pUrl, pFormat, pFilterOptions);
++}
++
++SAL_JNI_EXPORT int lok_documentGetDocumentType(LibreOfficeKitDocument* pDoc)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getDocumentType)
++        return LOK_DOCTYPE_OTHER;
++    return pDoc->pClass->getDocumentType(pDoc);
++}
++
++SAL_JNI_EXPORT int lok_documentGetParts(LibreOfficeKitDocument* pDoc)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getParts)
++        return 0;
++    return pDoc->pClass->getParts(pDoc);
++}
++
++SAL_JNI_EXPORT int lok_documentGetPart(LibreOfficeKitDocument* pDoc)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getPart)
++        return 0;
++    return pDoc->pClass->getPart(pDoc);
++}
++
++SAL_JNI_EXPORT void lok_documentSetPart(LibreOfficeKitDocument* pDoc, int nPart)
++{
++    if (pDoc && pDoc->pClass && pDoc->pClass->setPart)
++        pDoc->pClass->setPart(pDoc, nPart);
++}
++
++SAL_JNI_EXPORT char* lok_documentGetPartName(LibreOfficeKitDocument* pDoc, int nPart)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getPartName)
++        return nullptr;
++    return pDoc->pClass->getPartName(pDoc, nPart);
++}
++
++SAL_JNI_EXPORT char* lok_documentGetPartPageRectangles(LibreOfficeKitDocument* pDoc)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getPartPageRectangles)
++        return nullptr;
++    return pDoc->pClass->getPartPageRectangles(pDoc);
++}
++
++SAL_JNI_EXPORT void lok_documentGetDocumentSize(LibreOfficeKitDocument* pDoc, long* pWidth, long* pHeight)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getDocumentSize)
++    {
++        if (pWidth) *pWidth = 0;
++        if (pHeight) *pHeight = 0;
++        return;
++    }
++    pDoc->pClass->getDocumentSize(pDoc, pWidth, pHeight);
++}
++
++SAL_JNI_EXPORT void lok_documentInitializeForRendering(LibreOfficeKitDocument* pDoc, const char* pArguments)
++{
++    if (pDoc && pDoc->pClass && pDoc->pClass->initializeForRendering)
++        pDoc->pClass->initializeForRendering(pDoc, pArguments);
++}
++
++SAL_JNI_EXPORT int lok_documentGetTileMode(LibreOfficeKitDocument* pDoc)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getTileMode)
++        return LOK_TILEMODE_RGBA;
++    return pDoc->pClass->getTileMode(pDoc);
++}
++
++SAL_JNI_EXPORT void lok_documentPaintTile(
++    LibreOfficeKitDocument* pDoc,
++    unsigned char* pBuffer,
++    int nCanvasWidth,
++    int nCanvasHeight,
++    int nTilePosX,
++    int nTilePosY,
++    int nTileWidth,
++    int nTileHeight)
++{
++    if (pDoc && pDoc->pClass && pDoc->pClass->paintTile)
++        pDoc->pClass->paintTile(
++            pDoc, pBuffer, nCanvasWidth, nCanvasHeight,
++            nTilePosX, nTilePosY, nTileWidth, nTileHeight);
++}
++
++SAL_JNI_EXPORT void lok_documentPostUnoCommand(
++    LibreOfficeKitDocument* pDoc, const char* pCommand, const char* pArguments)
++{
++    if (pDoc && pDoc->pClass && pDoc->pClass->postUnoCommand)
++        pDoc->pClass->postUnoCommand(pDoc, pCommand, pArguments, false);
++}
++
++SAL_JNI_EXPORT char* lok_documentGetTextSelection(LibreOfficeKitDocument* pDoc, const char* pMimeType)
++{
++    if (!pDoc || !pDoc->pClass || !pDoc->pClass->getTextSelection)
++        return nullptr;
++    return pDoc->pClass->getTextSelection(pDoc, pMimeType, nullptr);
++}
++
++SAL_JNI_EXPORT void lok_documentResetSelection(LibreOfficeKitDocument* pDoc)
++{
++    if (pDoc && pDoc->pClass && pDoc->pClass->resetSelection)
++        pDoc->pClass->resetSelection(pDoc);
++}
++
++} // extern "C"
++#endif
++
+ /* vim:set shiftwidth=4 softtabstop=4 expandtab: */
+diff --git a/desktop/util/Executable_soffice_bin-emscripten-exports b/desktop/util/Executable_soffice_bin-emscripten-exports
+index d2e018c22..6e471a93b 100644
+--- a/desktop/util/Executable_soffice_bin-emscripten-exports
++++ b/desktop/util/Executable_soffice_bin-emscripten-exports
+@@ -12,3 +12,26 @@ _lok_preinit
+ _lok_preinit_2
+ _malloc
+ _free
++_lok_init
++_lok_destroy
++_lok_getError
++_lok_freeError
++_lok_getVersionInfo
++_lok_setDocumentPassword
++_lok_documentLoad
++_lok_documentLoadWithOptions
++_lok_documentDestroy
++_lok_documentSaveAs
++_lok_documentGetDocumentType
++_lok_documentGetParts
++_lok_documentGetPart
++_lok_documentSetPart
++_lok_documentGetPartName
++_lok_documentGetPartPageRectangles
++_lok_documentGetDocumentSize
++_lok_documentInitializeForRendering
++_lok_documentGetTileMode
++_lok_documentPaintTile
++_lok_documentPostUnoCommand
++_lok_documentGetTextSelection
++_lok_documentResetSelection

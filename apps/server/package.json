@@ -10,8 +10,8 @@
   },
   "dependencies": {
     "@effect-libreoffice/api": "workspace:*",
+    "@effect-libreoffice/wasm": "workspace:*",
     "@effect/platform-node": "4.1.4",
-    "@matbee/libreoffice-converter": "^2.7.2",
     "effect": "4.1.4",
     "effect-libreoffice": "workspace:*"
   },

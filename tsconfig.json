@@ -19,7 +19,10 @@
     "paths": {
       "effect-libreoffice": ["./packages/effect-libreoffice/src/index.ts"],
       "effect-libreoffice/node": ["./packages/effect-libreoffice/src/node.ts"],
-      "@effect-libreoffice/api": ["./packages/api/src/index.ts"]
+      "@effect-libreoffice/api": ["./packages/api/src/index.ts"],
+      "@effect-libreoffice/wasm": ["./packages/wasm/src/index.ts"],
+      "@effect-libreoffice/wasm/types": ["./packages/wasm/src/types.ts"],
+      "@effect-libreoffice/wasm/loader": ["./packages/wasm/src/loader.ts"]
     },
     "plugins": [
       {

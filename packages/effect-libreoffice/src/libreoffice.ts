@@ -8,7 +8,7 @@ import type {
   InputFormatOptions,
   PagePreview,
   RenderOptions,
-} from "@matbee/libreoffice-converter/types";
+} from "@effect-libreoffice/wasm/types";
 import { Context, type Effect, type Option } from "effect";
 import type { LibreOfficeError } from "./error.ts";
 

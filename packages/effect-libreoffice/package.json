@@ -21,16 +21,15 @@
   "scripts": {
     "build": "tsdown"
   },
+  "dependencies": {
+    "@effect-libreoffice/wasm": "workspace:*"
+  },
   "peerDependencies": {
     "@effect/platform-node": "^4.0.0",
-    "@matbee/libreoffice-converter": "^2.5.1",
     "effect": "^4.0.0"
   },
   "peerDependenciesMeta": {
     "@effect/platform-node": {
-      "optional": true
-    },
-    "@matbee/libreoffice-converter": {
       "optional": true
     }
   },

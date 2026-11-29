@@ -1,0 +1,47 @@
+{
+  "name": "@effect-libreoffice/wasm",
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Minimal headless LibreOffice 26.8.3 WebAssembly build pipeline and functional LOKit runtime bindings.",
+  "author": "Filip Weiss <me@fiws.net>",
+  "license": "MPL-2.0",
+  "private": false,
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./loader": "./dist/loader.mjs",
+    "./types": "./dist/types.mjs",
+    "./package.json": "./package.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fiws/effect-libreoffice",
+    "directory": "packages/wasm"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "artifacts",
+    "build/autogen.input",
+    "build/build-wasm.sh",
+    "build/data-exclude.txt",
+    "build/Dockerfile",
+    "build/fetch-wasm.mjs",
+    "build/package-wasm.mjs",
+    "build/patches",
+    "build/versions.env",
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "build:wasm": "bash ./build/build-wasm.sh",
+    "build:wasm:docker": "docker build -f ./build/Dockerfile -t effect-libreoffice-wasm-builder ./build && docker run --rm -v \"$(pwd)/artifacts:/output\" -v effect-libreoffice-ccache:/ccache -v effect-libreoffice-tarballs:/tarballs effect-libreoffice-wasm-builder",
+    "fetch:wasm": "node ./build/fetch-wasm.mjs"
+  },
+  "peerDependencies": {
+    "effect": "^4.0.0"
+  },
+  "devDependencies": {
+    "effect": "4.1.4"
+  }
+}

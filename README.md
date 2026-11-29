@@ -8,20 +8,24 @@ An Effect-based wrapper for document conversion using LibreOffice compiled to We
 
 ## Overview
 
-Starting with version `2.x.x`, `effect-libreoffice` executes conversions directly within your Node.js application using `@matbee/libreoffice-converter`. It requires **no local installation** of LibreOffice and **no external servers**, making it highly portable and easy to use.
+Starting with version `2.x.x`, `effect-libreoffice` executes conversions directly within your Node.js application using our first-party [`@effect-libreoffice/wasm`](./packages/wasm) package (a minimal headless **LibreOffice 26.8.3** WebAssembly build with functional LibreOfficeKit bindings). It requires **no local installation** of LibreOffice and **no external servers**, making it highly portable and easy to use.
 
 ### Installation
 
 Install the library along with its peer dependencies:
 
 ```bash
-pnpm add effect-libreoffice effect@rc @effect/platform-node@rc
+pnpm add effect-libreoffice effect @effect/platform-node
 ```
 
-You must also install the WebAssembly converter package:
+When developing locally in this monorepo, build or fetch the WASM artifacts (kept out of git):
 
 ```bash
-pnpm add @matbee/libreoffice-converter
+# Download prebuilt artifacts from GitHub Releases
+pnpm --filter @effect-libreoffice/wasm fetch:wasm
+
+# Or build LibreOffice 26.8.3 WASM from source via Docker
+pnpm --filter @effect-libreoffice/wasm build:wasm:docker
 ```
 
 ## Usage

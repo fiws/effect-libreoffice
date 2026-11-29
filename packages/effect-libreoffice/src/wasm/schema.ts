@@ -1,115 +1,31 @@
+import {
+  ConversionOptionsSchema,
+  ConversionResultSchema,
+  DocumentInfoSchema,
+  FullQualityPagePreviewSchema,
+  FullQualityRenderOptionsSchema,
+  InputFormatOptionsSchema,
+  InputFormatSchema,
+  OutputFormatSchema,
+  PagePreviewSchema,
+  RenderOptionsSchema,
+} from "@effect-libreoffice/wasm/types";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { LibreOfficeError } from "../error.ts";
 
-export const InputFormat = Schema.Literals([
-  "doc",
-  "docx",
-  "xls",
-  "xlsx",
-  "ppt",
-  "pptx",
-  "odt",
-  "ods",
-  "odp",
-  "odg",
-  "odf",
-  "rtf",
-  "txt",
-  "html",
-  "htm",
-  "csv",
-  "xml",
-  "epub",
-  "pdf",
-]);
-
-export const OutputFormat = Schema.Literals([
-  "pdf",
-  "docx",
-  "doc",
-  "odt",
-  "rtf",
-  "txt",
-  "html",
-  "xlsx",
-  "xls",
-  "ods",
-  "csv",
-  "pptx",
-  "ppt",
-  "odp",
-  "png",
-  "jpg",
-  "svg",
-]);
-
-export const ConversionOptionsSchema = Schema.Struct({
-  inputFormat: InputFormat.pipe(Schema.optional),
-  outputFormat: OutputFormat,
-  filterOptions: Schema.optional(Schema.String),
-  password: Schema.optional(Schema.String),
-  pdf: Schema.optional(
-    Schema.Struct({
-      pdfaLevel: Schema.Literals(["PDF/A-1b", "PDF/A-2b", "PDF/A-3b"]).pipe(
-        Schema.optional,
-      ),
-      quality: Schema.optional(Schema.Number),
-    }),
-  ),
-  image: Schema.optional(
-    Schema.Struct({
-      pageIndex: Schema.optional(Schema.Number),
-      width: Schema.optional(Schema.Number),
-      height: Schema.optional(Schema.Number),
-      dpi: Schema.optional(Schema.Number),
-    }),
-  ),
-});
-
-export const ConversionResultSchema = Schema.Struct({
-  data: Schema.Uint8Array,
-  mimeType: Schema.String,
-  filename: Schema.String,
-  duration: Schema.Number,
-});
-
-export const InputFormatOptionsSchema = Schema.Struct({
-  inputFormat: InputFormat.pipe(Schema.optional),
-});
-
-export const DocumentInfoSchema = Schema.Struct({
-  documentType: Schema.Number,
-  documentTypeName: Schema.String,
-  validOutputFormats: Schema.mutable(Schema.Array(OutputFormat)),
-  pageCount: Schema.Number,
-});
-
-export const PagePreviewSchema = Schema.Struct({
-  page: Schema.Number,
-  data: Schema.Uint8Array,
-  width: Schema.Number,
-  height: Schema.Number,
-});
-
-export const RenderOptionsSchema = Schema.Struct({
-  width: Schema.optional(Schema.Number),
-  height: Schema.optional(Schema.Number),
-  pageIndices: Schema.optional(
-    Schema.Array(Schema.Number).pipe(Schema.mutable),
-  ),
-  editMode: Schema.optional(Schema.Boolean),
-});
-
-export const FullQualityRenderOptionsSchema = Schema.Struct({
-  dpi: Schema.optional(Schema.Number),
-  maxDimension: Schema.optional(Schema.Number),
-  editMode: Schema.optional(Schema.Boolean),
-});
-
-export const FullQualityPagePreviewSchema = PagePreviewSchema.pipe(
-  Schema.fieldsAssign({ dpi: Schema.Number }),
-);
+export {
+  ConversionOptionsSchema,
+  ConversionResultSchema,
+  DocumentInfoSchema,
+  FullQualityPagePreviewSchema,
+  FullQualityRenderOptionsSchema,
+  InputFormatOptionsSchema,
+  InputFormatSchema as InputFormat,
+  OutputFormatSchema as OutputFormat,
+  PagePreviewSchema,
+  RenderOptionsSchema,
+};
 
 export class ConvertRequest extends Rpc.make("Convert", {
   error: LibreOfficeError,
@@ -180,7 +96,7 @@ export class GetDocumentTextRequest extends Rpc.make("GetDocumentText", {
   success: Schema.NullOr(Schema.String),
   payload: {
     input: Schema.Uint8Array,
-    inputFormat: InputFormat,
+    inputFormat: InputFormatSchema,
   },
 }) {}
 
@@ -189,7 +105,7 @@ export class GetPageNamesRequest extends Rpc.make("GetPageNames", {
   success: Schema.mutable(Schema.Array(Schema.String)),
   payload: {
     input: Schema.Uint8Array,
-    inputFormat: InputFormat,
+    inputFormat: InputFormatSchema,
   },
 }) {}
 

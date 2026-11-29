@@ -1,0 +1,167 @@
+diff --git a/desktop/Executable_soffice_bin.mk b/desktop/Executable_soffice_bin.mk
+index 55c5eb9c8..9ef8b5a21 100644
+--- a/desktop/Executable_soffice_bin.mk
++++ b/desktop/Executable_soffice_bin.mk
+@@ -55,15 +55,17 @@ endif
+ endif
+ 
+ ifeq ($(OS),EMSCRIPTEN)
++ifeq ($(DISABLE_GUI),)
+ $(call gb_LinkTarget_get_target,$(call gb_Executable_get_linktarget,soffice_bin)) : $(call gb_StaticLibrary_get_linktarget_target,unoembind)
+ $(call gb_LinkTarget_get_headers_target,$(call gb_Executable_get_linktarget,soffice_bin)) : $(call gb_StaticLibrary_get_headers_target,unoembind)
+ $(call gb_LinkTarget__static_lib_dummy_depend,unoembind)
++endif
+ 
+ $(call gb_Executable_get_linktarget_target,soffice_bin): \
+     $(gb_CustomTarget_workdir)/desktop/soffice_bin-emscripten-exports/exports
+ 
+ $(eval $(call gb_Executable_add_ldflags,soffice_bin,\
+-	-s EXPORTED_FUNCTIONS=@$(gb_CustomTarget_workdir)/desktop/soffice_bin-emscripten-exports/exports -Wl$(COMMA)--whole-archive $(call gb_StaticLibrary_get_target,unoembind) -Wl$(COMMA)--no-whole-archive \
++	-s EXPORTED_FUNCTIONS=@$(gb_CustomTarget_workdir)/desktop/soffice_bin-emscripten-exports/exports $(if $(DISABLE_GUI),,-Wl$(COMMA)--whole-archive $(call gb_StaticLibrary_get_target,unoembind) -Wl$(COMMA)--no-whole-archive) \
+ 	$(if $(ENABLE_EMSCRIPTEN_PROXY_TO_PTHREAD), \
+ 	    -sPROXY_TO_PTHREAD=1 \
+ 	    $(if $(DISABLE_GUI),, \
+@@ -76,15 +78,22 @@ $(eval $(call gb_Executable_add_ldflags,soffice_bin, \
+ ))
+ endif
+ 
++ifeq ($(DISABLE_GUI),)
+ $(call gb_Executable_get_linktarget_target,soffice_bin): \
+     $(gb_CustomTarget_workdir)/static/unoembind/bindings_uno.js \
+     $(SRCDIR)/static/emscripten/uno.js \
+     $(EMSCRIPTEN_EXTRA_SOFFICE_PRE_JS)
++else
++$(call gb_Executable_get_linktarget_target,soffice_bin): \
++    $(EMSCRIPTEN_EXTRA_SOFFICE_PRE_JS)
++endif
+ 
+ $(eval $(call gb_Executable_add_prejs,soffice_bin,$(SRCDIR)/static/emscripten/script.js))
+ 
+ $(eval $(call gb_Executable_add_ldflags,soffice_bin, \
++    $(if $(DISABLE_GUI),, \
+     --post-js $(gb_CustomTarget_workdir)/static/unoembind/bindings_uno.js \
+     --post-js $(SRCDIR)/static/emscripten/uno.js \
++    ) \
+     $(foreach i,$(EMSCRIPTEN_EXTRA_SOFFICE_PRE_JS),--pre-js $(i)) \
+ ))
+ 
+diff --git a/desktop/Library_sofficeapp.mk b/desktop/Library_sofficeapp.mk
+index 6a5f08f41..1f42c90b2 100644
+--- a/desktop/Library_sofficeapp.mk
++++ b/desktop/Library_sofficeapp.mk
+@@ -38,9 +38,11 @@ $(eval $(call gb_Library_use_custom_headers,sofficeapp,\
+ ))
+ 
+ ifeq ($(OS),EMSCRIPTEN)
++ifeq ($(DISABLE_GUI),)
+ $(eval $(call gb_Library_use_custom_headers,sofficeapp, \
+     static/unoembind \
+ ))
++endif
+ endif
+ 
+ $(eval $(call gb_Library_use_api,sofficeapp,\
+diff --git a/desktop/source/app/appinit.cxx b/desktop/source/app/appinit.cxx
+index 55c2e9c7f..d8a4b2c10 100644
+--- a/desktop/source/app/appinit.cxx
++++ b/desktop/source/app/appinit.cxx
+@@ -42,7 +42,8 @@
+ #include <iostream>
+ #include <map>
+ 
+-#if defined __EMSCRIPTEN__
++#include <config_features.h>
++#if defined __EMSCRIPTEN__ && HAVE_FEATURE_UI
+ #include <initjsunoscripting.hxx>
+ #endif
+ 
+@@ -85,7 +86,7 @@ void Desktop::InitApplicationServiceManager()
+         UNO_QUERY_THROW);
+ #endif
+     comphelper::setProcessServiceFactory(sm);
+-#if defined __EMSCRIPTEN__
++#if defined __EMSCRIPTEN__ && HAVE_FEATURE_UI
+     initJsUnoScripting();
+ #endif
+ }
+diff --git a/desktop/source/lib/init.cxx b/desktop/source/lib/init.cxx
+index 4b9e1a0f2..2d8c7a3e1 100644
+--- a/desktop/source/lib/init.cxx
++++ b/desktop/source/lib/init.cxx
+@@ -48,7 +48,9 @@
+ #endif
+ 
+ #ifdef __EMSCRIPTEN__
++#if HAVE_FEATURE_UI
+ #include <initjsunoscripting.hxx>
++#endif
+ #include <osl/detail/emscripten-bootstrap.h>
+ #endif
+ 
+@@ -7704,7 +7706,7 @@ static bool initialize_uno(const OUString& aAppURL)
+     xSFactory.set(xFactory, uno::UNO_QUERY_THROW);
+     comphelper::setProcessServiceFactory(xSFactory);
+ 
+-#if defined __EMSCRIPTEN__
++#if defined __EMSCRIPTEN__ && HAVE_FEATURE_UI
+     initJsUnoScripting();
+ #endif
+ 
+diff --git a/solenv/gbuild/platform/EMSCRIPTEN_INTEL_GCC.mk b/solenv/gbuild/platform/EMSCRIPTEN_INTEL_GCC.mk
+index 17bc0ba3f..9f1d4c3b0 100644
+--- a/solenv/gbuild/platform/EMSCRIPTEN_INTEL_GCC.mk
++++ b/solenv/gbuild/platform/EMSCRIPTEN_INTEL_GCC.mk
+@@ -16,10 +16,14 @@ gb_EMSCRIPTEN_CPPFLAGS := -pthread -s USE_PTHREADS=1 -D_LARGEFILE64_SOURCE -D_LA
+ gb_EMSCRIPTEN_LDFLAGS := $(gb_EMSCRIPTEN_CPPFLAGS)
+ 
+ # Initial memory size
++ifeq ($(DISABLE_GUI),TRUE)
++gb_EMSCRIPTEN_LDFLAGS += -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=256MB -s MAXIMUM_MEMORY=2GB
++else
+ gb_EMSCRIPTEN_LDFLAGS += -s TOTAL_MEMORY=1GB
++endif
+ 
+ ifeq ($(ENABLE_EMSCRIPTEN_PROXY_TO_PTHREAD),)
+-gb_EMSCRIPTEN_LDFLAGS += -sPTHREAD_POOL_SIZE=7
++gb_EMSCRIPTEN_LDFLAGS += -sPTHREAD_POOL_SIZE=8
+ endif
+ 
+ # Double the main thread stack size, but keep the default value for other threads:
+@@ -28,7 +32,11 @@ gb_EMSCRIPTEN_LDFLAGS += -sSTACK_SIZE=131072 -sDEFAULT_PTHREAD_STACK_SIZE=65536
+ # To keep the link time (and memory) down, prevent all rewriting options from wasm-emscripten-finalize
+ # See emscripten.py, finalize_wasm, modify_wasm = True
+ # So we need WASM_BIGINT=1 and ASSERTIONS=1 (2 implies STACK_OVERFLOW_CHECK)
++ifeq ($(DISABLE_GUI),TRUE)
++gb_EMSCRIPTEN_LDFLAGS += -s FORCE_FILESYSTEM=1 -s WASM_BIGINT=1 -s ERROR_ON_UNDEFINED_SYMBOLS=1 -s ASSERTIONS=0 -s EXIT_RUNTIME=0 -s INVOKE_RUN=0 -s MODULARIZE=1 -s EXPORT_NAME=createLibreOfficeModule -s EXPORT_ES6=1 -s EXPORTED_RUNTIME_METHODS=["FS","UTF8ToString","stringToUTF8","lengthBytesUTF8","HEAPU8","HEAP32","HEAPU32"]
++else
+ gb_EMSCRIPTEN_LDFLAGS += --bind -s FORCE_FILESYSTEM=1 -s WASM_BIGINT=1 -s ERROR_ON_UNDEFINED_SYMBOLS=1 -s FETCH=1 -s ASSERTIONS=1 -s EXIT_RUNTIME=0 -s EXPORTED_RUNTIME_METHODS=["UTF16ToString","stringToUTF16","UTF8ToString","ccall","cwrap","addOnPreMain","addOnPostRun","registerType","throwBindingError","ClassHandle","HEAPU16","HEAPU32"$(if $(ENABLE_QT6),$(COMMA)"FS"$(COMMA)"callMain"$(COMMA)"specialHTMLTargets")]
++endif
+ gb_EMSCRIPTEN_QTDEFS := -DQT_NO_LINKED_LIST -DQT_NO_JAVA_STYLE_ITERATORS -DQT_NO_EXCEPTIONS -DQT_NO_DEBUG -DQT_WIDGETS_LIB -DQT_GUI_LIB -DQT_CORE_LIB
+ 
+ ifeq ($(ENABLE_EMSCRIPTEN_JSPI),TRUE)
+@@ -78,7 +86,7 @@ ifeq ($(HAVE_EXTERNAL_DWARF),TRUE)
+ gb_DEBUGINFO_FLAGS += -gseparate-dwarf -gsplit-dwarf -gpubnames
+ endif
+ 
+-gb_COMPILEROPTFLAGS := -O3
++gb_COMPILEROPTFLAGS := -Oz
+ 
+ # We need at least code elimination, otherwise linking OOMs even with 64GB.
+ # So we "fake" -Og support to mean -O1 for Emscripten and always enable it for debug in configure.
+diff --git a/static/Module_static.mk b/static/Module_static.mk
+index a08a015e9..8d3c142a1 100644
+--- a/static/Module_static.mk
++++ b/static/Module_static.mk
+@@ -18,10 +18,12 @@ endif
+ ifeq (EMSCRIPTEN,$(OS))
+ $(eval $(call gb_Module_add_targets,static,\
+     CustomTarget_emscripten_fs_image \
++    $(if $(DISABLE_GUI),, \
+     CustomTarget_unoembind \
+     Package_favicon \
+     Package_unoembind \
+     StaticLibrary_unoembind \
++    ) \
+ ))
+ endif
+ 

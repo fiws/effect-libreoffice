@@ -53,12 +53,12 @@ importers:
       '@effect-libreoffice/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@effect-libreoffice/wasm':
+        specifier: workspace:*
+        version: link:../../packages/wasm
       '@effect/platform-node':
         specifier: 4.1.4
         version: 4.1.4(effect@4.1.4)(redis@6.2.1)
-      '@matbee/libreoffice-converter':
-        specifier: ^2.7.2
-        version: 2.7.2
       effect:
         specifier: 4.1.4
         version: 4.1.4
@@ -77,13 +77,19 @@ importers:
 
   packages/effect-libreoffice:
     dependencies:
-      '@matbee/libreoffice-converter':
-        specifier: ^2.5.1
-        version: 2.7.2
+      '@effect-libreoffice/wasm':
+        specifier: workspace:*
+        version: link:../wasm
     devDependencies:
       '@effect/platform-node':
         specifier: 4.1.4
         version: 4.1.4(effect@4.1.4)(redis@6.2.1)
+      effect:
+        specifier: 4.1.4
+        version: 4.1.4
+
+  packages/wasm:
+    devDependencies:
       effect:
         specifier: 4.1.4
         version: 4.1.4
@@ -449,18 +455,6 @@ packages:
   '@manypkg/tools@2.1.2':
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
-
-  '@matbee/libreoffice-converter@2.7.2':
-    resolution: {integrity: sha512-62S8uLiFvwbXiCu3IfkO1cDjTyZWUy5nlMsTrmj3l+G5zf5fQcgpvzfRDR9wId+bduarrv11ZDb8Olz5zj4zJA==}
-    engines: {node: '>=18.0.0'}
-    peerDependencies:
-      jszip: '>=3.0.0'
-      sharp: '>=0.32.0'
-    peerDependenciesMeta:
-      jszip:
-        optional: true
-      sharp:
-        optional: true
 
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
@@ -1436,9 +1430,6 @@ packages:
       '@yuku-toolchain/wasm':
         optional: true
 
-  zod@4.6.7:
-    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
-
 snapshots:
 
   '@biomejs/biome@2.6.8':
@@ -1768,10 +1759,6 @@ snapshots:
       jju: 1.4.0
       tinyglobby: 0.2.17
       yaml: 2.9.1
-
-  '@matbee/libreoffice-converter@2.7.2':
-    dependencies:
-      zod: 4.6.7
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
@@ -2482,5 +2469,3 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.28.1
       '@yuku-toolchain/win32-arm64': 0.28.1
       '@yuku-toolchain/win32-x64': 0.28.1
-
-  zod@4.6.7: {}
